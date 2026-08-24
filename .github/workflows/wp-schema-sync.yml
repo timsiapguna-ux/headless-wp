@@ -1,0 +1,42 @@
+name: Sync WordPress GraphQL schema
+
+# Jalan tiap hari Senin jam 03:00 UTC, dan bisa dipicu manual dari tab Actions.
+# Gunanya: kalau ada update WordPress core / plugin (misal ACF, WPGraphQL)
+# yang mengubah schema GraphQL, workflow ini otomatis generate ulang
+# TypeScript types dan buka Pull Request supaya kamu sadar ada perubahan
+# sebelum ke-deploy diam-diam dan bikin frontend error.
+on:
+  schedule:
+    - cron: "0 3 * * 1"
+  workflow_dispatch: {}
+
+jobs:
+  sync-schema:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: "npm"
+
+      - run: npm ci
+
+      - name: Generate types from live WPGraphQL schema
+        env:
+          WORDPRESS_API_URL: ${{ secrets.WORDPRESS_API_URL }}
+        run: npm run codegen
+
+      - name: Open PR if schema changed
+        uses: peter-evans/create-pull-request@v6
+        with:
+          commit-message: "chore: sync generated types with WordPress GraphQL schema"
+          title: "Update GraphQL types (WordPress schema changed)"
+          body: |
+            Schema WPGraphQL di WordPress berubah (kemungkinan karena update
+            core/plugin/ACF). File `src/lib/generated/graphql.ts` sudah
+            di-generate ulang. Cek diff-nya sebelum merge, siapa tahu ada
+            breaking change di query yang dipakai frontend.
+          branch: chore/wp-schema-sync
+          add-paths: src/lib/generated/graphql.ts
