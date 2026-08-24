@@ -29,7 +29,7 @@ jobs:
         run: npm run codegen
 
       - name: Open PR if schema changed
-        uses: peter-evans/create-pull-request@v6
+        uses: peter-evans/create-pull-request@v8
         with:
           commit-message: "chore: sync generated types with WordPress GraphQL schema"
           title: "Update GraphQL types (WordPress schema changed)"
